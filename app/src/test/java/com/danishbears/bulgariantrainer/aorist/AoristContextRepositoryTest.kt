@@ -58,6 +58,40 @@ class AoristContextRepositoryTest {
         assertTrue(graph.questions.all{it.question.contextSnapshot!=null})
         assertTrue(db.aoristPracticeDao().progressRows().isEmpty())
     }
+    @Test fun realPilotExpandsToFortyWithoutChangingAnActiveSessionOrAddingDuplicates() = runBlocking<Unit> {
+        seedVerbs()
+        val pilot = resource("bulgarian_aorist_context_pilot.json")
+        assertEquals("365ef1178ff68d0fa67e51f7a31fa5e3ce42c4a1fe3abd78f59cb11ad15ff6f0", AoristContent.hash(pilot))
+        assertEquals(AoristContextSummary("bg-aorist-context-pilot", 7, 0, 7), seedContext(pilot))
+        assertEquals(7, practice.availability(settings()).eligible)
+
+        val session = start(2)
+        val first = requireNotNull(session.question)
+        practice.submitTyped(session.id, first.id, "ответ из пилотного занятия")
+        val second = requireNotNull(practice.next(session.id, first.id).question)
+        practice.saveDraft(session.id, second.id, "черновик", null, 1)
+        val expectedSession = practice.get(session.id)
+        val expectedGraph = db.aoristPracticeDao().graph(session.id)
+        val before = backup.snapshot()
+
+        val preview = contexts.preview("bulgarian_aorist_context.json", fixture())
+        assertTrue(preview.canConfirm)
+        assertEquals(33, preview.rows.count { it.kind == AoristContextKind.NEW })
+        assertEquals(7, preview.rows.count { it.kind == AoristContextKind.UNCHANGED })
+        assertArrayEquals(before, backup.snapshot())
+        assertEquals(AoristContextSummary("bg-aorist-context-pilot", 33, 7, 40), contexts.confirm(preview))
+        assertEquals(40, practice.availability(settings()).eligible)
+        assertEquals(expectedGraph, db.aoristPracticeDao().graph(session.id))
+
+        val repeat = contexts.preview("bulgarian_aorist_context.json", fixture())
+        assertEquals(AoristContextSummary("bg-aorist-context-pilot", 0, 40, 40), contexts.confirm(repeat))
+        db.close()
+        open()
+        assertEquals(40, practice.availability(settings()).eligible)
+        assertEquals(expectedSession, practice.restore())
+        assertEquals(expectedGraph, db.aoristPracticeDao().graph(session.id))
+    }
+
     @Test fun malformedEncodingVersionsReferencesBlankCountsAndConflictsBlockWholeFile()=runBlocking<Unit>{
         seedVerbs();seedContext();val before=backup.snapshot();val root=root();val entries=AoristContextContent.entries(root)
         fun altered(e:JsonObject)=JsonObject(root+("entries" to JsonArray(listOf(e)))).toString().toByteArray()

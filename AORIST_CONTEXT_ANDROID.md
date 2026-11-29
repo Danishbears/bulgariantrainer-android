@@ -185,6 +185,32 @@ Debug APK keys may differ across cloud runners; preserve a verified full backup
 and the existing installation on a signing mismatch. No release key is generated
 or replaced and no default-branch merge is performed.
 
+### Import from Downloads on Android
+
+1. Save `bulgarian_aorist_context.json` to the phone's **Downloads** folder as a
+   file. The reference dataset is available from the web repository.
+   [Open the JSON and use Download raw file](https://github.com/Danishbears/bulgariantrainer/blob/f229ca8813ab236a0e3192881145f0cf0d983f3b/learning-materials/aorist/bulgarian_aorist_context.json).
+2. In Bulgarian Trainer, open **Главная → Аорист** and import the 40-verb
+   starter set if needed. The context file requires `bg-aorist-core-40` revision 1.
+3. Open **Файлы → Импорт аориста в контексте (JSON) → Выбрать JSON упражнений**.
+   In Android's file picker, open **Downloads / Загрузки** from the locations
+   menu and tap the downloaded JSON.
+4. Check the preview. A fresh import shows 40 new. With the seven original
+   pilot exercises already present, it shows 33 new and seven unchanged.
+   Confirm with **Подтвердить импорт упражнений → Сохранить упражнения**. Both
+   cases leave 40 exercises available. Repeating the import shows zero new
+   and 40 unchanged.
+5. Tap **Открыть «Аорист в контексте»** from the result. An unfinished practice
+   session resumes with its original questions and draft.
+
+The seven-entry pilot used in the regression test is the original revision 1
+JSON from the same web commit at
+`src/main/resources/learning-materials/aorist/bulgarian_aorist_context_pilot.json`.
+Its SHA-256 is `365ef1178ff68d0fa67e51f7a31fa5e3ce42c4a1fe3abd78f59cb11ad15ff6f0`.
+Both context files are test resources. The test imports the pilot explicitly
+and compares the active session's stored graph before and after the full
+import and database reopen.
+
 ### Phone checks still required (not executed here)
 
 1. Keep the existing installation and export a verified full backup before trying
