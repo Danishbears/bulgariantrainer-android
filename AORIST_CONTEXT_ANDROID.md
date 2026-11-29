@@ -185,6 +185,28 @@ Debug APK keys may differ across cloud runners; preserve a verified full backup
 and the existing installation on a signing mismatch. No release key is generated
 or replaced and no default-branch merge is performed.
 
+### Pilot expansion verification
+
+GitHub Actions tested commit `dc4426990854dfa5ab790fa667b172cfc9bf88b4`.
+`testDebugUnitTest` passed 404 tests, including ten context repository tests
+and two context Compose tests. A fresh import added 40. Importing over the
+original pilot added 33 and skipped seven unchanged, leaving 40 available.
+Reimport added zero. The active pilot session's stored questions, answer,
+position and draft matched after the import and after reopening Room.
+Malformed JSON, unsupported versions, missing verb data and conflicting IDs
+were rejected without changes to the database.
+
+`assembleDebug`, `lintDebug`, `assembleRelease` and `lintRelease` passed.
+Lint reported zero errors and 14 warnings per variant. The uploaded debug APK
+uses the runner's debug certificate and contains neither context fixture.
+The release check built an unsigned APK. No phone or emulator was used.
+
+- [Successful Actions run](https://github.com/Danishbears/bulgariantrainer-android/actions/runs/46282869352)
+- [Debug ZIP containing app-debug.apk](https://github.com/Danishbears/bulgariantrainer-android/actions/runs/46282869352/artifacts/15318334731)
+- [Test, lint and schema reports](https://github.com/Danishbears/bulgariantrainer-android/actions/runs/46282869352/artifacts/15319275936)
+
+The artifacts expire on 2026-12-13.
+
 ### Import from Downloads on Android
 
 1. Save `bulgarian_aorist_context.json` to the phone's **Downloads** folder as a
