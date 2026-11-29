@@ -43,7 +43,7 @@ internal class AoristContextImportViewModel(private val repository:AoristContext
     val state by model.state.collectAsStateWithLifecycle();var confirm by rememberSaveable{mutableStateOf(false)}
     val open=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->uri?.let(model::inspect)}
     BackHandler{if(!state.busy)onBack()}
-    val p=state.preview;val valid=p!=null&&p.error==null&&p.rows.isNotEmpty()&&p.rows.none{it.kind==AoristContextKind.CONFLICT}
+    val p=state.preview;val valid=p?.canConfirm==true
     if(confirm&&valid)AlertDialog(onDismissRequest={confirm=false},title={Text(stringResource(R.string.aoc_confirm))},
         text={Text(stringResource(R.string.aoc_confirm_hint))},confirmButton={TextButton(enabled=!state.busy,onClick={confirm=false;model.confirm()}){Text(stringResource(R.string.aoc_save))}},
         dismissButton={TextButton(onClick={confirm=false}){Text(stringResource(R.string.cancel_edit))}})
@@ -56,12 +56,18 @@ internal class AoristContextImportViewModel(private val repository:AoristContext
             state.summary?.let{s->item{AspectNotice(stringResource(R.string.aoc_summary,s.added,s.unchanged,s.total))}}
             if(p!=null){
                 item{Text(p.filename);p.error?.let{AspectNotice(it,true)}
-                    Text(stringResource(R.string.aoc_preview,p.rows.count{it.kind==AoristContextKind.NEW},p.rows.count{it.kind==AoristContextKind.UNCHANGED},p.rows.count{it.kind==AoristContextKind.CONFLICT}))
+                    Text(stringResource(R.string.aoc_preview,p.rows.count{it.kind==AoristContextKind.NEW},p.rows.count{it.kind==AoristContextKind.UNCHANGED},p.rows.count{it.kind==AoristContextKind.CONFLICT},p.rows.count{it.kind==AoristContextKind.INVALID}))
                     Button(enabled=valid&&!state.busy,onClick={confirm=true},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.aoc_confirm))}}
-                items(p.rows.size,key={p.rows[it].id}){i->val row=p.rows[i]
+                items(p.rows.size){i->val row=p.rows[i]
                     Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                        Text(row.id+" · "+row.verbId+" · "+aoristFieldLabel(row.person));Text(row.template)
-                        Text(stringResource(when(row.kind){AoristContextKind.NEW->R.string.aorist_new;AoristContextKind.UNCHANGED->R.string.aorist_unchanged;AoristContextKind.CONFLICT->R.string.aoc_conflict}))
+                        Text(stringResource(R.string.aoc_row, i + 1))
+                        val person = if (row.person in AoristContent.persons) aoristFieldLabel(row.person) else row.person
+                        val identity = listOf(row.id, row.verbId, person).filter { it.isNotBlank() }
+                        if (identity.isNotEmpty()) Text(identity.joinToString(" · "))
+                        if (row.template.isNotBlank()) Text(row.template)
+                        Text(stringResource(when(row.kind){AoristContextKind.NEW->R.string.aorist_new;AoristContextKind.UNCHANGED->R.string.aorist_unchanged;AoristContextKind.CONFLICT->R.string.aoc_conflict
+                            AoristContextKind.INVALID->R.string.aoc_invalid}))
+                        row.issue?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     }}
                 }
             }

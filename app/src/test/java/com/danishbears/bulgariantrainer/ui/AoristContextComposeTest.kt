@@ -82,7 +82,7 @@ class AoristContextComposeTest {
         awaitText(text(R.string.total_words));click(R.string.aorist_title);awaitText(text(R.string.aorist_search));click(R.string.aoc_import);click(R.string.aoc_choose)
         compose.runOnIdle{val request=shadowOf(compose.activity).nextStartedActivityForResult;assertEquals(Intent.ACTION_OPEN_DOCUMENT,request.intent.action)
             shadowOf(compose.activity).receiveResult(request.intent,Activity.RESULT_OK,Intent().setData(uri))}
-        awaitText(app.getString(R.string.aoc_preview,40,0,0));assertEquals(0,runBlocking{app.aoristPractice.availability(settings).eligible})
+        awaitText(app.getString(R.string.aoc_preview,40,0,0,0));assertEquals(0,runBlocking{app.aoristPractice.availability(settings).eligible})
         click(R.string.aoc_confirm);compose.onNodeWithText(text(R.string.aoc_save)).performClick();awaitText(app.getString(R.string.aoc_summary,40,0,40))
         back();awaitText(text(R.string.aorist_search));click(R.string.aop_title);click(R.string.aoc_title)
         awaitText(text(R.string.aoc_size));compose.onNodeWithText(text(R.string.aoc_size)).performScrollTo().performTextReplacement("1")

@@ -60,11 +60,14 @@ another word; the app checks the referenced verb metadata, not a substring ban.
 2. Open **Импорт контекстных упражнений** from that section's import controls or
    from the context practice settings. Choose your local context JSON using the
    system document picker. No broad storage permissions or hard-coded file path.
-3. Preview filename, new/unchanged/conflict counts and prompt rows/diagnostics.
+3. Preview the filename and counts for new, unchanged, conflicting and invalid
+   exercises. Each invalid row shows its validation issue, when available. A
+   missing verb dataset is reported with the required dataset ID and revision.
    No live writes occur. With this fixture and no prior context, expect 40 new,
    not the web's 33 new/7 unchanged. Conflicts or any invalid/missing reference
    block the entire file. Press **Подтвердить импорт упражнений → Сохранить упражнения**.
 4. Reimporting yields 0 new/40 unchanged, preserving history and current sessions.
+   A new context revision with the same records also skips those IDs.
    Existing context IDs cannot silently change text/translation/feedback or the
    verb dataset reference; use a different ID/namespace for different content.
    Additive imports retain the highest confirmed context revision. Confirmation

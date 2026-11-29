@@ -7,11 +7,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 
-enum class AoristContextKind { NEW, UNCHANGED, CONFLICT }
-data class AoristContextRow(val id:String,val verbId:String,val person:String,val template:String,val kind:AoristContextKind)
+enum class AoristContextKind { NEW, UNCHANGED, CONFLICT, INVALID }
+data class AoristContextRow(
+    val id: String,
+    val verbId: String,
+    val person: String,
+    val template: String,
+    val kind: AoristContextKind,
+    val issue: String? = null,
+)
 data class AoristContextSummary(val datasetId:String,val added:Int,val unchanged:Int,val total:Int)
 data class AoristContextPreview internal constructor(val id:String,val filename:String,val rows:List<AoristContextRow>,val error:String?,
-    internal val bytes:ByteArray,internal val fingerprint:String,internal val expires:Long,internal val epoch:Long)
+    internal val bytes:ByteArray,internal val fingerprint:String,internal val expires:Long,internal val epoch:Long) {
+    val canConfirm: Boolean
+        get() = error == null && rows.isNotEmpty() &&
+            rows.all { it.kind == AoristContextKind.NEW || it.kind == AoristContextKind.UNCHANGED }
+}
 
 class AoristContextRepository internal constructor(private val db:TrainerDatabase,private val clock:Clock=Clock.systemUTC()) {
     private val dao=db.aoristContextDao();private val verbs=db.aoristDao();private val content=AoristRepository(db,clock)
@@ -28,38 +39,88 @@ class AoristContextRepository internal constructor(private val db:TrainerDatabas
         if(AoristContent.answers(record.entry,AoristContextContent.text(e,"person")).isEmpty())throw AoristException("${AoristContextContent.text(e,"id")}.person: для этого лица нет сохранённых ответов.")
         return record
     }
-    private data class Inspection(val doc:JsonObject,val stored:AoristContextCatalogEntity?,val rows:List<AoristContextRow>,val fingerprint:String)
-    private suspend fun inspect(bytes:ByteArray):Inspection {
-        val doc=AoristContextContent.parse(bytes);val d=dataset(doc);val id=AoristContextContent.text(doc,"datasetId")
-        val old=dao.catalog(id);val existing=old?.let{AoristContextContent.parse(it.document.toByteArray())}
-        if(existing!=null&&(existing["verbDatasetId"]!=doc["verbDatasetId"]||existing["verbDatasetRevision"]!=doc["verbDatasetRevision"]))
-            throw AoristException("$.verbDatasetId: этот контекстный набор уже связан с другим набором глаголов или ревизией.")
-        val byId=existing?.let(AoristContextContent::entries).orEmpty().associateBy{AoristContextContent.text(it,"id")}
-        val rows=AoristContextContent.entries(doc).map{e->
-            val v=resolve(d,e)
-            if(v.entry["reflexiveParticle"]!=JsonNull)throw AoristException("${AoristContextContent.text(e,"id")}.verbId: возвратные глаголы не поддержаны контекстным форматом.")
-            val prior=byId[AoristContextContent.text(e,"id")]
-            AoristContextRow(AoristContextContent.text(e,"id"),AoristContextContent.text(e,"verbId"),AoristContextContent.text(e,"person"),AoristContextContent.text(e,"templateBg"),
-                if(prior==null)AoristContextKind.NEW else if(AoristContent.canonical(prior)==AoristContent.canonical(e))AoristContextKind.UNCHANGED else AoristContextKind.CONFLICT)
+    private data class Inspection(
+        val doc: JsonObject,
+        val stored: AoristContextCatalogEntity?,
+        val rows: List<AoristContextRow>,
+        val fingerprint: String = "",
+        val error: String? = null,
+    )
+
+    private fun row(node: JsonElement, kind: AoristContextKind, issue: String? = null) =
+        AoristContextRow(
+            AoristContextContent.previewField(node, "id").orEmpty(),
+            AoristContextContent.previewField(node, "verbId").orEmpty(),
+            AoristContextContent.previewField(node, "person").orEmpty(),
+            AoristContextContent.previewField(node, "templateBg").orEmpty(),
+            kind,
+            issue,
+        )
+
+    private suspend fun inspect(bytes: ByteArray): Inspection {
+        val doc = AoristContextContent.readDocument(bytes)
+        val nodes = AoristContextContent.entryNodes(doc)
+        val datasetId = AoristContextContent.text(doc, "datasetId")
+        val linked = try {
+            dataset(doc)
+        } catch (error: AoristException) {
+            return Inspection(doc, null, nodes.map { row(it, AoristContextKind.INVALID) }, error = error.message)
         }
-        val fingerprint=AoristContent.hash(JsonArray(listOf(JsonPrimitive(AoristContent.hash(bytes)),JsonPrimitive(d.version),old?.let{JsonPrimitive(it.version)}?:JsonNull)))
-        return Inspection(doc,old,rows,fingerprint)
+        val stored = dao.catalog(datasetId)
+        val existing = stored?.let { AoristContextContent.parse(it.document.toByteArray()) }
+        if (existing != null && (existing["verbDatasetId"] != doc["verbDatasetId"] ||
+                existing["verbDatasetRevision"] != doc["verbDatasetRevision"])) {
+            val verbId = AoristContextContent.text(existing, "verbDatasetId")
+            val revision = AoristContextContent.revision(existing, "verbDatasetRevision")
+            return Inspection(doc, stored, nodes.map { row(it, AoristContextKind.CONFLICT) },
+                error = "Набор $datasetId уже связан с набором глаголов $verbId, ревизия $revision.")
+        }
+
+        val storedById = existing?.let(AoristContextContent::entries).orEmpty()
+            .associateBy { AoristContextContent.text(it, "id") }
+        val idCounts = nodes.mapNotNull { AoristContextContent.previewField(it, "id") }
+            .groupingBy { it }.eachCount()
+        val rows = nodes.mapIndexed { index, node ->
+            val path = "$.entries[$index]"
+            try {
+                val entry = AoristContextContent.validateExercise(node, path)
+                val id = AoristContextContent.text(entry, "id")
+                if (idCounts.getValue(id) > 1) throw AoristException("$path.id: повтор ID $id.")
+                val verb = resolve(linked, entry)
+                if (verb.entry["reflexiveParticle"] != JsonNull) {
+                    throw AoristException("$path.verbId: возвратные глаголы не поддержаны контекстным форматом.")
+                }
+                val prior = storedById[id]
+                when {
+                    prior == null -> row(entry, AoristContextKind.NEW)
+                    prior == entry -> row(entry, AoristContextKind.UNCHANGED)
+                    else -> row(entry, AoristContextKind.CONFLICT)
+                }
+            } catch (error: AoristException) {
+                row(node, AoristContextKind.INVALID, error.message)
+            }
+        }
+        val fingerprint = AoristContent.hash(JsonArray(listOf(
+            JsonPrimitive(AoristContent.hash(bytes)), JsonPrimitive(linked.version),
+            stored?.let { JsonPrimitive(it.version) } ?: JsonNull,
+        )))
+        return Inspection(doc, stored, rows, fingerprint)
     }
     suspend fun preview(filename:String,bytes:ByteArray):AoristContextPreview {
         val copied=bytes.copyOf();val epoch=db.contentEpoch.get()
         return withContext(Dispatchers.Default){db.withContentTransaction {
             val id=UUID.randomUUID().toString();val expires=clock.millis()+30*60*1000
-            try{val p=inspect(copied);AoristContextPreview(id,filename,p.rows,null,copied,p.fingerprint,expires,epoch)}
+            try{val p=inspect(copied);AoristContextPreview(id,filename,p.rows,p.error,copied,p.fingerprint,expires,epoch)}
             catch(e:IllegalArgumentException){AoristContextPreview(id,filename,emptyList(),e.message?:"Неверный контекстный JSON.",copied,"",expires,epoch)}
         }}
     }
     suspend fun confirm(p:AoristContextPreview):AoristContextSummary=db.withContentTransaction {
         UUID.fromString(p.id)
         dao.receipt(p.id)?.let{r->require(r.fileHash==AoristContent.hash(p.bytes));return@withContentTransaction summary(r.summary)}
-        if(p.error!=null||p.rows.isEmpty()||p.rows.any{it.kind==AoristContextKind.CONFLICT})throw AoristException("Исправьте ошибки или конфликтующие ID перед импортом всего файла.")
+        if(!p.canConfirm)throw AoristException("Исправьте ошибки или конфликтующие ID перед импортом всего файла.")
         if(p.epoch!=db.contentEpoch.get()||clock.millis()>=p.expires)throw AoristException("Предпросмотр устарел. Выберите файл заново.")
         val checked=inspect(p.bytes)
-        if(checked.fingerprint!=p.fingerprint||checked.rows!=p.rows)throw AoristException("Данные изменились после предпросмотра. Выберите файл заново.")
+        if(checked.error!=null||checked.fingerprint!=p.fingerprint||checked.rows!=p.rows)throw AoristException("Данные изменились после предпросмотра. Выберите файл заново.")
         val doc=checked.doc;val old=checked.stored?.let{AoristContextContent.parse(it.document.toByteArray())}
         val merged=linkedMapOf<String,JsonObject>()
         for(e in old?.let(AoristContextContent::entries).orEmpty()+AoristContextContent.entries(doc))merged.putIfAbsent(AoristContextContent.text(e,"id"),e)

@@ -43,7 +43,7 @@ class AoristContextRepositoryTest {
     @Test fun actualFortyFixtureImportsOnlyAfterConfirmationAndSameFileNeverDuplicatesContentOrTargets()=runBlocking<Unit>{
         assertEquals("f69608c468c88486e24c432dface50e1070d0d58d4a5e82fe67336b81e941864",AoristContent.hash(fixture()))
         assertEquals(40,AoristContextContent.entries(root()).size);assertEquals(0,practice.availability(settings()).eligible)
-        val missing=contexts.preview("context.json",fixture());assertNotNull(missing.error);reject{contexts.confirm(missing)}
+        val missing=contexts.preview("context.json",fixture());assertTrue(missing.error.orEmpty().contains("bg-aorist-core-40, ревизия 1"));assertEquals(40,missing.rows.count{it.kind==AoristContextKind.INVALID});reject{contexts.confirm(missing)}
         seedVerbs();val before=backup.snapshot();val p=contexts.preview("context.json",fixture())
         assertEquals(40,p.rows.count{it.kind==AoristContextKind.NEW});assertArrayEquals(before,backup.snapshot())
         val result=contexts.confirm(p);assertEquals(AoristContextSummary("bg-aorist-context-pilot",40,0,40),result)
@@ -74,13 +74,72 @@ class AoristContextRepositoryTest {
             altered(JsonObject(first+("feedbackRu" to JsonNull))),altered(JsonObject(first+("person" to JsonPrimitive("4sg")))),
             altered(JsonObject(first+("verbId" to JsonPrimitive("missing")))),altered(JsonObject(first+("verbId" to JsonPrimitive("bgaor-029")))),
             altered(JsonObject(first+("answers" to JsonArray(listOf(JsonPrimitive("пих")))))))
-        for(bytes in inputs){val p=contexts.preview("invalid.json",bytes);assertNotNull(p.error);reject{contexts.confirm(p)};assertArrayEquals(before,backup.snapshot())}
+        for(bytes in inputs){val p=contexts.preview("invalid.json",bytes);assertTrue(p.error!=null||p.rows.any{it.kind==AoristContextKind.INVALID});reject{contexts.confirm(p)};assertArrayEquals(before,backup.snapshot())}
         val conflict=JsonObject(first+("translationRu" to JsonPrimitive("Другой перевод.")))
         val added=JsonObject(first+("id" to JsonPrimitive("new-id")))
         val p=contexts.preview("conflict.json",JsonObject(root+("entries" to JsonArray(listOf(conflict,added)))).toString().toByteArray())
         assertEquals(1,p.rows.count{it.kind==AoristContextKind.CONFLICT});assertEquals(1,p.rows.count{it.kind==AoristContextKind.NEW})
         reject{contexts.confirm(p)};assertArrayEquals(before,backup.snapshot())
     }
+    @Test fun mixedPreviewReportsAllStatusesAndMarksEveryDuplicateWithoutWriting() = runBlocking<Unit> {
+        seedVerbs()
+        seedContext()
+        val before = backup.snapshot()
+        val original = AoristContextContent.entries(root())
+        val unchanged = original[0]
+        val new = JsonObject(original[1] + ("id" to JsonPrimitive("new")))
+        val conflict = JsonObject(original[2] + ("translationRu" to JsonPrimitive("Другой перевод.")))
+        val badReference = JsonObject(original[3] + ("verbId" to JsonPrimitive("missing")))
+        val duplicate = JsonObject(original[4] + ("id" to JsonPrimitive("duplicate")))
+        val nodes = JsonArray(listOf(unchanged, new, conflict, badReference, JsonNull, duplicate, duplicate))
+        val bytes = JsonObject(root() + ("entries" to nodes)).toString().toByteArray()
+        val preview = contexts.preview("mixed.json", bytes)
+
+        assertNull(preview.error)
+        assertFalse(preview.canConfirm)
+        assertEquals(listOf(AoristContextKind.UNCHANGED, AoristContextKind.NEW,
+            AoristContextKind.CONFLICT) + List(4) { AoristContextKind.INVALID },
+            preview.rows.map { it.kind })
+        assertTrue(preview.rows[3].issue.orEmpty().contains("missing"))
+        assertTrue(preview.rows[4].issue.orEmpty().contains("entries[4]"))
+        assertTrue(preview.rows.takeLast(2).all { it.issue.orEmpty().contains("повтор ID") })
+        assertArrayEquals(before, backup.snapshot())
+        reject { contexts.confirm(preview) }
+        assertArrayEquals(before, backup.snapshot())
+    }
+
+    @Test fun newerContextRevisionAddsOnlyNewIdsAndLeavesStartedSessionAndProgressIntact() = runBlocking<Unit> {
+        seedVerbs()
+        seedContext()
+        val ordinary = practice.start(UUID.randomUUID().toString(), AoristSettings(size = 1))
+        practice.submitTyped(ordinary.id, ordinary.question!!.id, "неверный ответ")
+        val progress = db.aoristPracticeDao().progressRows()
+        val schedules = db.aoristPracticeDao().schedules()
+        val active = start()
+        val original = root()
+        val entries = AoristContextContent.entries(original)
+        val new = JsonObject(entries.first() + ("id" to JsonPrimitive("added-in-revision-3")))
+        val bytes = JsonObject(original + mapOf("datasetRevision" to JsonPrimitive(3),
+            "entries" to JsonArray(entries + new))).toString().toByteArray()
+
+        val preview = contexts.preview("revision-3.json", bytes)
+        assertTrue(preview.canConfirm)
+        assertEquals(40, preview.rows.count { it.kind == AoristContextKind.UNCHANGED })
+        assertEquals(40, practice.availability(settings()).eligible)
+        assertEquals(AoristContextSummary("bg-aorist-context-pilot", 1, 40, 41), contexts.confirm(preview))
+        assertEquals(41, practice.availability(settings()).eligible)
+        assertEquals(0, contexts.confirm(contexts.preview("revision-2.json", fixture())).added)
+
+        db.close()
+        open()
+        assertEquals(41, practice.availability(settings()).eligible)
+        assertEquals(active, practice.restore(active.id))
+        assertEquals(progress, db.aoristPracticeDao().progressRows())
+        assertEquals(schedules, db.aoristPracticeDao().schedules())
+        val catalog = db.aoristContextDao().catalog("bg-aorist-context-pilot")!!
+        assertEquals(3L, AoristContextContent.revision(AoristContextContent.parse(catalog.document.toByteArray()), "datasetRevision"))
+    }
+
     @Test fun gradingUsesFrozenVerbArrayHidesTranslationUntilSubmissionAndNeverChangesOtherProgress()=runBlocking<Unit>{
         seedVerbs();seedContext()
         val base=practice.start(UUID.randomUUID().toString(),AoristSettings(size=1));practice.submitTyped(base.id,base.question!!.id,"неверный ответ")
