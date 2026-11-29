@@ -1,9 +1,9 @@
 # Аорист в контексте — native offline Android
 
-Date: 2026-11-29. Candidate0.9.0/code11; applicationId remains
+Date: 2026-11-29. Candidate **0.9.0 / code 11**; applicationId remains
 `com.danishbears.bulgariantrainer`. Existing branch codex/android-aorist-plan,
-inspected baseline4ebbbb31b50fbb220446c1d99617ea2599173ef0. That branch had ordinary
-typed/choice aorist, Room11 and full-backupv5, but no context import or practice.
+inspected baseline `4ebbbb31b50fbb220446c1d99617ea2599173ef0`. That branch had ordinary
+typed/choice aorist, Room 11 and full-backup v5, but no context import or practice.
 The existing Kotlin/Compose/Room stack, theme, navigation, algorithms and other
 learning modes are preserved. No web/backend connection or automatic sync.
 
@@ -36,7 +36,7 @@ corresponding test/resources roots. The supplied-name fixture was found in the
 checked-out web repository at **learning-materials/aorist/bulgarian_aorist_context.json**.
 No separate attachment pointer was exposed in this turn; that actual repository
 copy was used, not an invented replacement or a claim of byte comparison with an
-unavailable attachment. It has40 exercises,12,294 UTF-8 bytes; SHA-256:
+unavailable attachment. It has 40 exercises (12,294 UTF-8 bytes); SHA-256:
 `f69608c468c88486e24c432dface50e1070d0d58d4a5e82fe67336b81e941864`.
 It is copied unchanged to **app/src/test/resources** for acceptance tests only.
 It is absent from main/assets, and APK verification rejects bundling this fixture
@@ -44,34 +44,34 @@ or the web pilot. Fresh Android context availability is zero.
 
 Actual root keys: format, formatVersion, datasetId, datasetRevision, verbDatasetId,
 verbDatasetRevision, language, translationLanguage, entries. The fixture uses
-`bulgariantrainer.aorist-context`, integer formatVersion1, dataset
+`bulgariantrainer.aorist-context`, integer formatVersion 1, dataset
 bg-aorist-context-pilot revision2, verb dataset bg-aorist-core-40 revision1, bg/ru.
 Each entry has id, verbId, person, templateBg, translationRu; feedbackRu is optional
 (only the first entry supplies it). There is no answer array in the context file.
-All40 IDs and verb/person combinations are distinct; person counts are8/6/7/6/7/6.
+All 40 IDs and verb/person combinations are distinct; person counts are 8/6/7/6/7/6.
 No referenced verb is reflexive. A sentence may still contain се/си belonging to
 another word; the app checks the referenced verb metadata, not a substring ban.
 
 ## Import and practice
 
-1. **Главная → Аорист**: first import/confirm the existing40-verb starter dataset
+1. **Главная → Аорист**: first import/confirm the existing 40-verb starter dataset
    or your matching aorist verbs JSON. Context requires its exact namespace and
    content revision; matching IDs in an unrelated namespace are insufficient.
 2. Open **Импорт контекстных упражнений** from that section's import controls or
    from the context practice settings. Choose your local context JSON using the
    system document picker. No broad storage permissions or hard-coded file path.
 3. Preview filename, new/unchanged/conflict counts and prompt rows/diagnostics.
-   No live writes occur. With this fixture and no prior context, expect40 new,
-   not the web's33 new/7 unchanged. Conflicts or any invalid/missing reference
+   No live writes occur. With this fixture and no prior context, expect 40 new,
+   not the web's 33 new/7 unchanged. Conflicts or any invalid/missing reference
    block the entire file. Press **Подтвердить импорт упражнений → Сохранить упражнения**.
-4. Reimporting yields0 new/40 unchanged, preserving history and current sessions.
+4. Reimporting yields 0 new/40 unchanged, preserving history and current sessions.
    Existing context IDs cannot silently change text/translation/feedback or the
    verb dataset reference; use a different ID/namespace for different content.
    Additive imports retain the highest confirmed context revision. Confirmation
    rechecks verb/catalog versions and content epoch/30-minute expiry and writes
    content+receipt transactionally. Lost previews require choosing the file again.
 5. Open **Практика аориста → Аорист в контексте**. Finish/resume an existing
-   unfinished aorist session first if necessary. Choose1–10 questions; persons
+   unfinished aorist session first if necessary. Choose 1–10 questions; persons
    and verb references come from the imported exercises. Context has no new/due
    filters or recognition choice. A small pool simply offers its available size.
 6. The native screen shows the Bulgarian sentence with exactly one ___, lemma,
@@ -100,7 +100,7 @@ no feedbackRu; the app does not invent an explanation or translation.
 ## Intentional differences and preserved rules
 
 The web enables a bundled seven-exercise pilot. Android bundles no context set,
-per the user requirement; all40 exercise records must be explicitly imported.
+per the user requirement; all 40 exercise records must be explicitly imported.
 Imported catalogs are shuffled, selecting each scoped exercise at most once per
 session. Different exercises/namespaces may share a verb/person target, matching
 web semantics. Existing plain typed/choice sessions still forbid repeated forms.
@@ -112,8 +112,8 @@ repository. Existing ordinary reveal/scheduler behavior is unchanged. The native
 last-item feedback continues to require explicit Next rather than adopting the
 web's automatic session completion after grading the last item.
 
-Android keeps the existing1MiB document limit and additionally bounds a merged
-context catalog to1000 exercises and text fields to4000 characters. Unknown fields,
+Android keeps the existing 1MiB document limit and additionally bounds a merged
+context catalog to 1000 exercises and text fields to 4000 characters. Unknown fields,
 invalid UTF-8/duplicate JSON keys/trailing data, unsupported versions, duplicate
 exercise IDs, unknown persons, missing/multiple/overlapping blanks (including ____),
 blank translations and invalid optional feedback block import. Optional feedback
@@ -130,7 +130,7 @@ forms, attempts, settings and schedules. Unique session/context keys allow disti
 contexts for the same form. Non-context planning and validation still enforce
 one form per session; no destructive fallback or startup import.
 
-Full manual backup is **v6/schema12**,42 tables/26 high-water sequences. Context
+Full manual backup is **v6 / schema 12**, 42 tables / 26 high-water sequences. Context
 catalogs/receipts and frozen question metadata are included, along with every old
 mode. Original v1–v5 inventories/checksums are verified before staging expansion;
 pre-v6 aorist questions receive null context fields. New-format columns/types
@@ -154,21 +154,48 @@ Android source map:
 
 The local Gradle command was attempted but stopped at **SDK location not found**;
 this fresh workspace lacks the previous Android SDK/toolchain installation.
-The committed wrapper downloaded Gradle8.11.1 successfully. No local Android
-compile/test/build success is claimed. Existing GitHub Actions is used for the
-actual Android checks and generated Room export; BUILD_REPORT.md will record
-its executed results and artifact links. Python APK-contract tests and pinned
+The committed wrapper downloaded Gradle 8.11.1 successfully. No local Android
+compile/test/build success is claimed. Existing GitHub Actions supplied the
+actual Android checks and generated Room export; [BUILD_REPORT.md](BUILD_REPORT.md)
+records executed commands, the initial failed version fixtures/schema guard,
+the corrections and the successful rerun. Python APK-contract tests and pinned
 scheduler/statistics/aspect fixture checks passed locally. Web tests were read,
 not executed or modified. No emulator/device is available for instrumentation.
 
-New acceptance cases use the actual40-entry file for explicit import/reimport,
+New acceptance cases use the actual 40-entry file for explicit import/reimport,
 reference/version/errors/conflicts/rollback, immutable grading and independent
 progress, reopen/draft/order/content edits, scoped repeated form contexts,
-full-backupv6 round-trip/v5 replacement and actual old schema11 preservation.
+full-backup v6 round-trip/v5 replacement and actual old schema 11 preservation.
 Native Compose cases check hidden feedback and document import→practice→draft
-resume→results. Their executed status is reported only after the build completes.
+resume→results. [Run 46277760183](https://github.com/Danishbears/bulgariantrainer-android/actions/runs/46277760183)
+on ece11fcc50a8551c845e7eb40ca8ed4dfa0445e5 succeeded: **401 JVM/Robolectric tests,
+0 failures/errors/skipped**, both APK builds/lints, APK contracts and Room exports
+1–12. Each lint has 0 errors and 14 target/dependency advisories, retained without
+unrelated upgrades. [Download the debug APK ZIP](https://github.com/Danishbears/bulgariantrainer-android/actions/runs/46277760183/artifacts/15316034281),
+extract app-debug.apk and open it on Android. It is **debug-signed**, not a
+persistent-key release. Artifacts expire 2026-12-13; test/lint/schema reports are
+linked in BUILD_REPORT.md.
 Phone checks remain: real document provider, keyboard/IME, rotation/process death,
 TalkBack/large fonts, airplane-mode use and actual offline Bulgarian voice data.
 Debug APK keys may differ across cloud runners; preserve a verified full backup
 and the existing installation on a signing mismatch. No release key is generated
 or replaced and no default-branch merge is performed.
+
+### Phone checks still required (not executed here)
+
+1. Keep the existing installation and export a verified full backup before trying
+   an update. Install only if Android accepts the signing identity; a greater
+   versionCode cannot bypass a different certificate.
+2. Use real system pickers to import the core verbs and context JSON, inspecting
+   the 40-new preview before confirmation. Repeat the import and expect 40 unchanged.
+3. Enable airplane mode and disable Wi-Fi. Start context practice: verify sentence,
+   lemma and person; answer once correctly and once incorrectly. Check approved
+   completion/Russian translation, optional first-item feedback and explicit Next.
+4. Type a draft, navigate away/resume, rotate, background then terminate/reopen the
+   process. Confirm the same prompt/draft or already-graded feedback and order;
+   rapid taps must not create extra attempts. Try the Bulgarian keyboard/IME,
+   smallest screen, largest fonts and TalkBack with no pre-answer target/translation.
+5. After feedback, explicitly play approved audio in airplane mode. Missing voice
+   data must leave practice usable; mocked tests do not verify installed voices.
+   On a test installation, exercise full-backup restore with an unfinished context
+   session and inspect the older-v5 replacement warning before any confirmation.

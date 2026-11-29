@@ -1,3 +1,161 @@
+# 2026-11-29 — Аорист в контексте
+
+Existing branch: `codex/android-aorist-plan`, baseline
+`4ebbbb31b50fbb220446c1d99617ea2599173ef0`. Context implementation:
+`8ff0c2251829baed832ff693bf577664c0d89b22`; exported schema and version-fixture
+correction: `ece11fcc50a8551c845e7eb40ca8ed4dfa0445e5`.
+ApplicationId remains `com.danishbears.bulgariantrainer`; version is now
+**0.9.0 / code 11**, above the inspected code 10. Kotlin, Compose, Room,
+dependencies, Gradle/AGP, SDK/JDK targets and signing workflows are preserved.
+No default-branch merge or web write was made.
+
+## Source and implemented behavior
+
+The existing Android source had ordinary typed/choice aorist but no context mode.
+The actual read-only web checkout is master
+`f229ca8813ab236a0e3192881145f0cf0d983f3b`; feature refs were also inspected.
+Its source, migrations, JSON DTO/import service and integration/recovery tests
+were read. No web Maven/browser verification is claimed. The web worktree is clean.
+
+The exact named 40-exercise fixture was found in that web checkout, not supplied
+through a separate accessible attachment pointer in this turn. It was copied
+unchanged to test resources only: SHA-256
+`f69608c468c88486e24c432dface50e1070d0d58d4a5e82fe67336b81e941864`.
+All 40 verb/person references were checked against both current Android and web
+accepted arrays; they match and refer to non-reflexive verbs. The original Android
+40-verb asset is unchanged. No context exercises/pilot are bundled in the APK or
+imported at startup; APK verification enforces absence of those filenames.
+
+Native explicit SAF import provides whole-file validation, preview and confirmation,
+scoped IDs, unchanged reimports, conflict blocking, stale-preview detection and
+transactional receipts. Practice shows one-blank Bulgarian sentence, lemma,
+aorist tense and person. It reuses durable aorist order/draft/snapshots/attempts,
+exact existing normalization, explicit Next, recovery, results and mistake review.
+Completed approved sentence, Russian translation, optional feedback and explicit
+approved TTS appear after grading. The wrong input is never inserted as the
+learning example. Sessions have 1–10 shuffled contexts with no repeated scoped ID.
+As in the actual web, context has no pre-answer reveal or new/due queues and does
+not update mastery/progress/schedules. Attempts have a separate CONTEXT_TYPED
+statistics breakdown. Existing ordinary typed/choice rules remain unchanged.
+
+Non-destructive Room **11→12** adds catalogs/receipts and nullable frozen context
+question fields, preserving all old rows, IDs and sequence high-water marks.
+The real KSP-generated `12.json` was recovered from CI and committed, with its
+generated identity hash intact. Full backup **v6 / schema12** includes all 42 tables
+and the original 26 sequences. Original v1–v5 inventories/checksums are validated
+before expansion; old backups clear missing local context data/history and the
+preview/confirmation explicitly warns about this. Consistent logical snapshots
+include committed WAL data; staging validation precedes transactional replacement
+with rollback. Content JSON is not a progress backup.
+
+## Access and local checks actually executed
+
+- GitHub integration: authenticated source/ref inspection and feature-branch writes
+  succeeded for Android; web access was read-only.
+- Local checkouts: neither repository was initially present in this fresh workspace;
+  actual complete checkouts were then created under /workspace. No source behavior
+  was inferred from repository page summaries.
+- Shell network: clone/fetch and Gradle distribution download succeeded with the
+  command's permitted network access. This was not an authorization failure.
+- Local Android capability: no Android SDK/device/emulator is installed here.
+  The committed wrapper downloaded Gradle 8.11.1, but the following actual attempt
+  failed at **SDK location not found**, before tests/lint/APK assembly:
+
+```sh
+GRADLE_USER_HOME=/workspace/.gradle \
+JAVA_TOOL_OPTIONS='-Duser.home=/workspace/android-user -Dhttps.proxyHost=proxy -Dhttps.proxyPort=8080 -Dhttp.proxyHost=proxy -Dhttp.proxyPort=8080' \
+./gradlew --no-daemon --console=plain testDebugUnitTest assembleDebug lintDebug
+```
+
+The log is `/workspace/context-local-build.log`; no local Android success is
+claimed. A standalone Kotlin parser attempt without an Android classpath found
+one extra test parenthesis, corrected before the first CI commit; unresolved
+Android symbols in that attempt are not a full compilation check.
+
+Executed locally, all passed:
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_*.py' -v
+python3 parity/verify_web_parity.py
+python3 parity/verify_aspect_parity.py
+git diff --check
+```
+
+Results: 5 Python APK-contract tests; 21 pinned scheduler histories and 20
+statistics assertions; 14 aspect normalizations and 28 planner objectives.
+XML parsing/string-reference checks and fixture SHA/reference checks also passed.
+
+## Actual GitHub Actions checks
+
+First context run [46277107793](https://github.com/Danishbears/bulgariantrainer-android/actions/runs/46277107793)
+executed 401 JVM/Robolectric tests: 399 passed, 2 failed. All nine new context
+repository/Compose cases passed. Both failures were old future-version rejection
+fixtures still using 12 as an unsupported Room/schema version, now supported.
+Those fixtures now use 13 and still assert data preservation/rejection. The
+schema guard also correctly rejected the previously uncommitted generated Room
+12 export. APK/lint steps were skipped in that run. No tests were deleted/skipped.
+
+Verification rerun: [46277760183](https://github.com/Danishbears/bulgariantrainer-android/actions/runs/46277760183)
+on `ece11fcc50a8551c845e7eb40ca8ed4dfa0445e5`: **SUCCESS**. Actual commands:
+
+```sh
+./gradlew --no-daemon --stacktrace --console=plain testDebugUnitTest
+./gradlew --no-daemon --stacktrace --console=plain assembleDebug
+./gradlew --no-daemon --stacktrace --console=plain lintDebug
+python3 scripts/verify_apk.py app/build/outputs/apk/debug/app-debug.apk --signing debug
+./gradlew --no-daemon --stacktrace --console=plain assembleRelease lintRelease
+python3 scripts/verify_apk.py app/build/outputs/apk/release/app-release-unsigned.apk --signing unsigned
+```
+
+Results: **401 tests, 0 failures/errors/skipped**, including all existing-mode
+regressions and nine new context repository/Compose cases. Both APK builds and
+both lints passed. Each lint variant has 0 errors/fatal issues and 14 existing
+target/dependency-version advisories; these were not suppressed or used to force
+an unrelated dependency upgrade. Actual APK checks confirmed applicationId,
+versionCode11/versionName0.9.0, minSdk26, permissions/signature and **no bundled
+context fixture/pilot**. The release APK is unsigned and cannot be installed.
+The generated/committed Room schemas **1–12** all matched. Pinned Python/parity
+checks also passed in this run. No emulator/instrumentation job was run.
+
+- [Debug APK ZIP — bulgariantrainer-debug](https://github.com/Danishbears/bulgariantrainer-android/actions/runs/46277760183/artifacts/15316034281)
+- [Test, lint and schema reports](https://github.com/Danishbears/bulgariantrainer-android/actions/runs/46277760183/artifacts/15316268851)
+
+Artifact metadata was fetched and confirmed non-expired, with source head
+`ece11fcc50a8551c845e7eb40ca8ed4dfa0445e5`; retention expires 2026-12-13.
+Extract `app-debug.apk` from the ZIP. APK SHA-256 (not ZIP digest):
+`488fbd1e6e6a9095233a368c7bde120a357aecf079396f1a208255ea2b8f2a7a`.
+Verified debug certificate SHA-256 (public identity, not a private key):
+`8e2d3b88ec2ab7c2f221b3f2042968f5d821726204792663179e65a493a7908c`.
+No persistent-key signed release is claimed. Final documentation-only changes
+leave the verified code/resources/tests/schema/build/signing files untouched.
+
+## Device limitations and installation
+
+Robolectric native Compose tests cover the 320dp import → confirmation → practice
+→ Back/draft resume → grading → explicit Next/results flow and hidden translation/
+feedback/audio semantics. File import uses a test document provider; fake TTS
+tests prove application behavior, not installed offline Bulgarian voices/quality.
+No physical-device or instrumentation run is claimed. Real document providers,
+Bulgarian keyboard/IME, rotation/force-stop, TalkBack/large fonts, airplane mode,
+offline voice availability and same-key update/data preservation need a phone.
+
+Use **Главная → Аорист** to import/confirm matching core verbs first, then
+**Импорт контекстных упражнений** to choose and confirm your 40-exercise JSON.
+Open **Практика аориста → Аорист в контексте**, select 1–10 and start. A fresh
+context import is 40 new; repeating it is 0 new / 40 unchanged. Work is offline
+after local import. See [AORIST_CONTEXT_ANDROID.md](AORIST_CONTEXT_ANDROID.md).
+
+The ordinary Actions workflow produces a debug-signed APK and verifies an
+**unsigned** release build; this does not produce a verified persistent-key release.
+The personal signing workflow was preserved but not invoked, and no signing-secret
+availability is inferred. Cloud debug keys may differ: a matching applicationId
+and greater versionCode alone do not guarantee update-in-place. Preserve the
+existing installation and a verified full backup on any signing mismatch; do not
+uninstall to bypass it. Download the APK artifact ZIP, extract app-debug.apk, and
+open it on Android, allowing installation from that file source if prompted.
+
+---
+
 # 2026-11-21 — Aorist statistics and final integration
 
 Baseline inspected: `4a7c1d16bfb2bde3ceb985068a211e7c37579150` on the existing
