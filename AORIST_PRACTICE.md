@@ -1,3 +1,8 @@
+> **2026-11-29 context update:** see AORIST_CONTEXT_ANDROID.md. Current candidate
+> adds explicitly imported CONTEXT_TYPED with no schedule changes, Room12 and
+> full-backupv6 (original v1–v5 supported). Previous version/build descriptions
+> below remain historical. No context acceptance fixture is bundled in the APK.
+
 > **Completion:** see AORIST_INTEGRATION.md for separate persisted statistics,
 > full-backupv5 compatibility/legacy replacement warnings and current0.8.0/code10
 > verification. [Run44908377133](https://github.com/Danishbears/bulgariantrainer-android/actions/runs/44908377133)

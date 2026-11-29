@@ -23,7 +23,7 @@ import com.danishbears.bulgariantrainer.aorist.*
 import com.danishbears.bulgariantrainer.pronunciation.PronunciationTarget
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun AoristPracticeScreen(model:AoristPracticeViewModel,onCollection:()->Unit,onHelp:()->Unit={},onStatistics:()->Unit={}) {
+@Composable fun AoristPracticeScreen(model:AoristPracticeViewModel,onCollection:()->Unit,onHelp:()->Unit={},onStatistics:()->Unit={},onContextImport:()->Unit={}) {
     val state by model.state.collectAsStateWithLifecycle();val available by model.availability.collectAsStateWithLifecycle()
     val config by model.config.collectAsStateWithLifecycle();val size by model.size.collectAsStateWithLifecycle()
     val group by model.group.collectAsStateWithLifecycle();val dataset by model.dataset.collectAsStateWithLifecycle()
@@ -55,16 +55,23 @@ import com.danishbears.bulgariantrainer.pronunciation.PronunciationTarget
                 session==null->item{Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.aop_settings_hint))
                     for(exercise in AoristExercise.entries)FilterChip(settings.exercise==exercise,{model.setExercise(exercise)},enabled=enabled,label={Text(aoristExerciseLabel(exercise))})
+                    if(settings.exercise==AoristExercise.CONTEXT_TYPED) {
+                        Text(stringResource(R.string.aoc_settings))
+                        OutlinedButton(enabled=enabled,onClick={model.leave(onContextImport)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.aoc_import))}
+                    }else {
                     Text(stringResource(R.string.aop_persons))
                     for(person in AoristContent.persons)AspectCheckbox(aoristFieldLabel(person),person in settings.persons,enabled){model.person(person,it)}
                     TextButton(enabled=enabled,onClick={model.persons(AoristContent.persons)}){Text(stringResource(R.string.aop_all_persons))}
                     TextButton(enabled=enabled,onClick={model.persons(listOf("1sg"))}){Text(stringResource(R.string.aop_only_az))}
                     for(aspect in listOf(null,"imperfective","perfective"))FilterChip(settings.aspect==aspect,{model.setAspect(aspect)},enabled=enabled,
                         label={Text(stringResource(when(aspect){"imperfective"->R.string.aop_imperfective;"perfective"->R.string.aop_perfective;else->R.string.aop_both_aspects}))})
-                    OutlinedTextField(size,model::setSize,enabled=enabled,singleLine=true,label={Text(stringResource(R.string.ap_size))},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number,imeAction=ImeAction.Next))
+                    }
+                    OutlinedTextField(size,model::setSize,enabled=enabled,singleLine=true,label={Text(stringResource(if(settings.exercise==AoristExercise.CONTEXT_TYPED)R.string.aoc_size else R.string.ap_size))},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number,imeAction=ImeAction.Next))
+                    if(settings.exercise!=AoristExercise.CONTEXT_TYPED) {
                     OutlinedTextField(group,model::setGroup,enabled=enabled,singleLine=true,label={Text(stringResource(R.string.aorist_group_filter))},modifier=Modifier.fillMaxWidth())
                     OutlinedTextField(dataset,model::setDataset,enabled=enabled,singleLine=true,label={Text(stringResource(R.string.aorist_dataset_filter))},modifier=Modifier.fillMaxWidth())
                     ReviewScopeSelector(settings.scope.name,model::setScope,enabled)
+                    }
                     when(val a=available) {
                         AoristPracticeAvailability.Loading->CircularProgressIndicator()
                         is AoristPracticeAvailability.Failed->FailureMessage(a.message,model::retryAvailable)
@@ -116,12 +123,13 @@ import com.danishbears.bulgariantrainer.pronunciation.PronunciationTarget
     }}
 }
 
-@Composable internal fun aoristExerciseLabel(exercise:AoristExercise)=stringResource(if(exercise==AoristExercise.TYPED)R.string.aop_typed else R.string.aop_choice)
+@Composable internal fun aoristExerciseLabel(exercise:AoristExercise)=stringResource(when(exercise){AoristExercise.TYPED->R.string.aop_typed;AoristExercise.CHOICE->R.string.aop_choice;AoristExercise.CONTEXT_TYPED->R.string.aoc_title})
 @Composable private fun AoristPromptView(prompt:AoristPrompt,exercise:AoristExercise) {
-    Text("${prompt.lemma} — ${prompt.russian}",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
+    prompt.templateBg?.let{Text(it,style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})}
+    Text(if(prompt.templateBg==null)"${prompt.lemma} — ${prompt.russian}"else stringResource(R.string.aoc_lemma,prompt.lemma),style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
     Text(stringResource(R.string.aop_tense))
     Text(stringResource(R.string.aop_person,aoristPersonLabel(prompt.person)))
-    Text(stringResource(if(exercise==AoristExercise.TYPED)R.string.aop_instruction_typed else R.string.aop_instruction_choice))
+    Text(stringResource(when(exercise){AoristExercise.TYPED->R.string.aop_instruction_typed;AoristExercise.CHOICE->R.string.aop_instruction_choice;AoristExercise.CONTEXT_TYPED->R.string.aoc_instruction}))
 }
 @Composable internal fun AoristQuestionCard(sessionId:Long,q:AoristQuestion,input:String,selection:String?,enabled:Boolean,
     onInput:(String)->Unit,onSelection:(String)->Unit,onSubmit:()->Unit,onReveal:()->Unit,onNext:()->Unit) {
@@ -130,7 +138,7 @@ import com.danishbears.bulgariantrainer.pronunciation.PronunciationTarget
         // A dictionary form can itself be an approved aorist answer. Keep all question
         // audio absent until feedback, including accessibility labels containing text.
         if(q.feedback==null) {
-            if(q.exercise==AoristExercise.TYPED)OutlinedTextField(input,onInput,enabled=enabled,modifier=Modifier.fillMaxWidth(),singleLine=true,
+            if(q.exercise!=AoristExercise.CHOICE)OutlinedTextField(input,onInput,enabled=enabled,modifier=Modifier.fillMaxWidth(),singleLine=true,
                 label={Text(stringResource(R.string.ap_answer))},keyboardOptions=KeyboardOptions(capitalization=KeyboardCapitalization.None,autoCorrectEnabled=false,imeAction=ImeAction.Done),
                 keyboardActions=KeyboardActions(onDone={if(enabled&&AoristContent.key(input).isNotEmpty())onSubmit()}))
             else Column(Modifier.selectableGroup()) {
@@ -139,10 +147,12 @@ import com.danishbears.bulgariantrainer.pronunciation.PronunciationTarget
                     RadioButton(selected=selection==option.id,onClick=null,enabled=enabled);Text(option.text)
                 }
             }
-            val valid=if(q.exercise==AoristExercise.TYPED)AoristContent.key(input).isNotEmpty()&&input.length<=4000 else q.options.any{it.id==selection}
+            val valid=if(q.exercise!=AoristExercise.CHOICE)AoristContent.key(input).isNotEmpty()&&input.length<=4000 else q.options.any{it.id==selection}
             Button(enabled=enabled&&valid,onClick=onSubmit,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.typing_submit))}
+            if(q.exercise!=AoristExercise.CONTEXT_TYPED) {
             OutlinedButton(enabled=enabled,onClick=onReveal,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.flash_reveal))}
             Text(stringResource(R.string.aop_reveal_hint))
+            }
         }else {
             AoristFeedbackView(q.feedback,"aorist-$sessionId-${q.id}")
             Button(enabled=enabled,onClick=onNext,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ap_next))}
@@ -158,6 +168,14 @@ import com.danishbears.bulgariantrainer.pronunciation.PronunciationTarget
         Text(text)
         PronunciationPlayback(PronunciationTarget("$owner-approved-$i",text))
     }
-    val note=AoristContent.text(f.content,"note")
-    if(note.isNotBlank())Text(stringResource(R.string.aop_note,note))
+    if(f.context!=null) {
+        val completed=AoristContextContent.text(f.context,"templateBg").replace("___",f.accepted.first())
+        Text(stringResource(R.string.aoc_completed),style=MaterialTheme.typography.titleMedium)
+        Text(completed);PronunciationPlayback(PronunciationTarget("$owner-completed",completed))
+        Text(stringResource(R.string.aoc_translation,AoristContextContent.text(f.context,"translationRu")))
+        (f.context["feedbackRu"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.let{Text(it)}
+    }else {
+        val note=AoristContent.text(f.content,"note")
+        if(note.isNotBlank())Text(stringResource(R.string.aop_note,note))
+    }
 }

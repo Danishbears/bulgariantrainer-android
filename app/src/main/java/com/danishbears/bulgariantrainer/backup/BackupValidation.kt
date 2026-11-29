@@ -99,6 +99,7 @@ internal object BackupValidation {
         com.danishbears.bulgariantrainer.aspect.AspectRepository(db).validateStored()
         com.danishbears.bulgariantrainer.aspect.AspectPracticeRepository(db).validateStored()
         com.danishbears.bulgariantrainer.aorist.AoristRepository(db).validateStored()
+        com.danishbears.bulgariantrainer.aorist.AoristContextRepository(db).validateStored()
         com.danishbears.bulgariantrainer.aorist.AoristPracticeRepository(db).validateStored()
         db.openHelper.writableDatabase.query("PRAGMA integrity_check").use { check(it.moveToFirst() && it.getString(0)=="ok") }
     }

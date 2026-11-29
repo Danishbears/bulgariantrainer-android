@@ -9,10 +9,10 @@ internal data class AoristSessionEntity(@PrimaryKey(autoGenerate=true) val id:Lo
 @Entity(tableName="aorist_questions",foreignKeys=[ForeignKey(entity=AoristSessionEntity::class,parentColumns=["id"],childColumns=["sessionId"]),
     ForeignKey(entity=AoristFormEntity::class,parentColumns=["id"],childColumns=["formId"]),
     ForeignKey(entity=AoristVerbEntity::class,parentColumns=["id"],childColumns=["verbId"])],
-    indices=[Index(value=["sessionId","position"],unique=true),Index(value=["sessionId","formId"],unique=true),Index("formId"),Index("verbId")])
+    indices=[Index(value=["sessionId","position"],unique=true),Index(value=["sessionId","formId","contextKey"],unique=true),Index(value=["sessionId","contextKey"],unique=true),Index("formId"),Index("verbId")])
 internal data class AoristQuestionEntity(@PrimaryKey(autoGenerate=true) val id:Long=0,val sessionId:Long,val formId:Long,
     val verbId:Long,val person:String,val exercise:String,val position:Int,val snapshot:String,val contentHash:String,
-    val options:String,val acknowledged:Boolean=false,val revealedAt:Long?=null,val draft:String="",val selectedDraft:String?=null,val draftVersion:Long=0)
+    val options:String,val acknowledged:Boolean=false,val revealedAt:Long?=null,val draft:String="",val selectedDraft:String?=null,val draftVersion:Long=0,val contextKey:String?=null,val contextSnapshot:String?=null)
 @Entity(tableName="aorist_attempts",foreignKeys=[ForeignKey(entity=AoristQuestionEntity::class,parentColumns=["id"],childColumns=["questionId"])],
     indices=[Index(value=["questionId"],unique=true)])
 internal data class AoristAttemptEntity(@PrimaryKey(autoGenerate=true) val id:Long=0,val questionId:Long,

@@ -51,7 +51,12 @@ class AoristPracticeViewModel(private val repository:AoristPracticeRepository,pr
     fun setSize(value:String){if(enabled())saved["practiceSize"]=value}
     fun setGroup(value:String){if(enabled())saved["practiceGroup"]=value}
     fun setDataset(value:String){if(enabled())saved["practiceDataset"]=value}
-    fun setExercise(value:AoristExercise){if(enabled())saved["practiceConfig"]=AoristSettings.read(config.value).copy(exercise=value).json()}
+    fun setExercise(value:AoristExercise){if(enabled()) {
+        val previous=AoristSettings.read(config.value)
+        if(value==AoristExercise.CONTEXT_TYPED)configure(AoristSettings(size=10,persons=AoristContent.persons,exercise=value))
+        else if(previous.exercise==AoristExercise.CONTEXT_TYPED)configure(AoristSettings(exercise=value))
+        else saved["practiceConfig"]=previous.copy(exercise=value).json()
+    }}
     fun setScope(value:StudyScope){if(enabled())saved["practiceConfig"]=AoristSettings.read(config.value).copy(scope=value).json()}
     fun setAspect(value:String?){if(enabled())saved["practiceConfig"]=AoristSettings.read(config.value).copy(aspect=value).canonical().json()}
     fun persons(values:List<String>) {
@@ -66,7 +71,7 @@ class AoristPracticeViewModel(private val repository:AoristPracticeRepository,pr
         val s=mutable.value.session?:return;val q=s.question?:return
         if(q.feedback!=null)return
         val version=maxOf(saved.get<Long>("practiceDraftVersion")?:0,q.draftVersion)+1;saved["practiceDraftVersion"]=version
-        val d=Draft(s.id,q.id,if(q.exercise==AoristExercise.TYPED)input.value else "",if(q.exercise==AoristExercise.CHOICE)selection.value else null,version)
+        val d=Draft(s.id,q.id,if(q.exercise!=AoristExercise.CHOICE)input.value else "",if(q.exercise==AoristExercise.CHOICE)selection.value else null,version)
         pendingDraft=d
         viewModelScope.launch {
             try{persist(d)}catch(e:CancellationException){throw e}catch(_:Exception){
@@ -113,7 +118,7 @@ class AoristPracticeViewModel(private val repository:AoristPracticeRepository,pr
     fun submit(sessionId:Long,questionId:Long,raw:String,option:String?) {
         val s=mutable.value.session?:return;val q=s.question?:return
         if(s.id!=sessionId||q.id!=questionId)return
-        if(q.exercise==AoristExercise.TYPED)perform(AoristAction.Typed(sessionId,questionId,raw))
+        if(q.exercise!=AoristExercise.CHOICE)perform(AoristAction.Typed(sessionId,questionId,raw))
         else option?.let{perform(AoristAction.Choice(sessionId,questionId,it))}
     }
     fun reveal(sessionId:Long,questionId:Long)=perform(AoristAction.Reveal(sessionId,questionId))

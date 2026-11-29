@@ -1,0 +1,20 @@
+<resources>
+    <string name="aoc_title">Аорист в контексте</string>
+    <string name="aoc_import">Импорт контекстных упражнений</string>
+    <string name="aoc_choose">Выбрать JSON упражнений</string>
+    <string name="aoc_import_hint">Сначала импортируйте нужный набор глаголов и его ревизию. Этот отдельный JSON ссылается на сохранённые формы; ответов в нём нет. Стартовых упражнений в приложении нет.</string>
+    <string name="aoc_confirm">Подтвердить импорт упражнений</string>
+    <string name="aoc_confirm_hint">Сохранить весь проверенный файл? Добавятся только новые ID. Конфликты блокируют импорт; прогресс и текущие занятия сохранятся.</string>
+    <string name="aoc_preview">Новых: %1$d; без изменений: %2$d; конфликтов: %3$d.</string>
+    <string name="aoc_summary">Добавлено: %1$d; без изменений: %2$d; всего упражнений в наборе: %3$d.</string>
+    <string name="aoc_conflict">Конфликт: у этого ID уже другое содержимое</string>
+    <string name="aoc_settings">Заполните один пропуск формой указанного глагола и лица. Размер 1–10; лица берутся из упражнений. Контекст не изменяет расписания и мастерство обычного аориста. Перевод и пояснение появятся после ответа; раскрытия без ответа нет.</string>
+    <string name="aoc_size">Размер занятия: 1–10</string>
+    <string name="aoc_lemma">Глагол: %1$s</string>
+    <string name="aoc_instruction">Заполните пропуск формой аориста для указанного лица.</string>
+    <string name="aoc_completed">Завершённое предложение</string>
+    <string name="aoc_translation">Перевод: %1$s</string>
+    <string name="aoc_backup">Контекст аориста: %1$d наборов, %2$d упражнений.</string>
+    <string name="aoc_backup_legacy">Эта копия не содержит контекстных наборов и занятий. Полная замена очистит текущие контекстные данные, ответы и статистику. Сначала сохраните новую полную копию, если они нужны.</string>
+    <string name="aoc_save">Сохранить упражнения</string>
+</resources>

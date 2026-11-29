@@ -50,7 +50,7 @@ class AoristStatisticsRepositoryTest {
     }
     @Test fun emptyAndImportedContentHaveRealZerosWithSixPersonsTwoExercisesAndTwelveCells()=runBlocking<Unit>{
         val empty=stats.overview();assertEquals(AoristStatisticsCounts(),empty.counts)
-        assertEquals(AoristContent.persons,empty.persons.keys.toList());assertEquals(AoristExercise.entries,empty.exercises.keys.toList());assertEquals(12,empty.cells.size)
+        assertEquals(AoristContent.persons,empty.persons.keys.toList());assertEquals(AoristExercise.entries,empty.exercises.keys.toList());assertEquals(18,empty.cells.size)
         assertTrue(empty.cells.all{it.counts==AoristStatisticsCounts()})
         seed("bg-aorist-core-40",all=true)
         assertEquals(40,db.aoristDao().allIds().size);assertEquals(240,db.aoristDao().allIds().sumOf{db.aoristDao().forms(it).size})
@@ -62,7 +62,7 @@ class AoristStatisticsRepositoryTest {
     }
     @Test fun twelveTargetsAggregateByPersonAndTypeWithoutRevealsRetriesSkipsOrOtherModesBeingCountedAsAnswers()=runBlocking<Unit>{
         seed()
-        for((i,person)in AoristContent.persons.withIndex())for(exercise in AoristExercise.entries){
+        for((i,person)in AoristContent.persons.withIndex())for(exercise in listOf(AoristExercise.TYPED,AoristExercise.CHOICE)){
             val s=start(person,exercise);val result=answer(s,i%2==0)
             if(exercise==AoristExercise.TYPED)practice.submitTyped(s.id,s.question!!.id,result.question!!.feedback!!.submitted!!)
             else practice.submitChoice(s.id,s.question!!.id,result.question!!.feedback!!.optionId!!)
@@ -78,7 +78,7 @@ class AoristStatisticsRepositoryTest {
         for((i,person)in AoristContent.persons.withIndex()){
             val row=s.persons.getValue(person);assertEquals(2L,row.answered);assertEquals(if(i%2==0)2L else 0L,row.correct);assertEquals(2L,row.dueForReview)
         }
-        for(exercise in AoristExercise.entries){val row=s.exercises.getValue(exercise);assertEquals(6L,row.answered);assertEquals(3L,row.correct);assertEquals(6L,row.dueForReview)}
+        for(exercise in listOf(AoristExercise.TYPED,AoristExercise.CHOICE)){val row=s.exercises.getValue(exercise);assertEquals(6L,row.answered);assertEquals(3L,row.correct);assertEquals(6L,row.dueForReview)}
         assertEquals(s.counts,s.cells.fold(AoristStatisticsCounts()){a,b->a+b.counts})
         seed("other");answer(start(dataset="other"));assertEquals(13L,stats.overview().counts.answered);assertEquals(1L,stats.overview("other").counts.answered)
         assertEquals(s,stats.overview("test"));assertEquals(AoristStatisticsCounts(),stats.overview("absent").counts)
@@ -131,7 +131,7 @@ class AoristStatisticsRepositoryTest {
             assertEquals(if(version==4)40L else 0L,content.list().total);assertNull(practice.restore())
             backup.restore(backup.prepare(bytes));assertEquals(before,stats.overview())
         }
-        val unsupported=JsonObject(root+("formatVersion" to JsonPrimitive(6))).toString().toByteArray()
+        val unsupported=JsonObject(root+("formatVersion" to JsonPrimitive(7))).toString().toByteArray()
         try{backup.prepare(unsupported);fail("future format")}catch(e:BackupException){assertEquals(BackupError.UNSUPPORTED_VERSION,e.code)}
         assertArrayEquals(bytes,backup.snapshot())
     }

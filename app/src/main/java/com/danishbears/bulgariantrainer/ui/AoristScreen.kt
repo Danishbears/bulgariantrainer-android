@@ -23,7 +23,7 @@ import com.danishbears.bulgariantrainer.aorist.*
 import kotlinx.serialization.json.*
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun AoristScreen(model:AoristViewModel,onBack:()->Unit,onPractice:()->Unit={},onHelp:()->Unit={},onStatistics:()->Unit={}) {
+@Composable fun AoristScreen(model:AoristViewModel,onBack:()->Unit,onPractice:()->Unit={},onHelp:()->Unit={},onStatistics:()->Unit={},onContextImport:()->Unit={}) {
     val state by model.state.collectAsStateWithLifecycle()
     val filter by model.filter.collectAsStateWithLifecycle()
     val draft by model.draft.collectAsStateWithLifecycle()
@@ -132,6 +132,7 @@ import kotlinx.serialization.json.*
                             OutlinedButton(enabled=!state.busy&&page.offset+page.rows.size<page.total,onClick={model.reload(page.offset+25)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.aspect_next))}}
                     }
                     item{HorizontalDivider();Text(stringResource(R.string.aorist_transfer_hint))
+                        OutlinedButton(enabled=!state.busy,onClick=onContextImport,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.aoc_import))}
                         Button(enabled=!state.busy,onClick={open.launch(arrayOf("application/json","text/plain","application/octet-stream"))},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.aorist_import))}
                         OutlinedButton(enabled=!state.busy,onClick=model::sample,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.aorist_sample))}
                         OutlinedTextField(exportDataset,{exportDataset=it},enabled=!state.busy,label={Text(stringResource(R.string.aorist_dataset))},modifier=Modifier.fillMaxWidth(),singleLine=true)

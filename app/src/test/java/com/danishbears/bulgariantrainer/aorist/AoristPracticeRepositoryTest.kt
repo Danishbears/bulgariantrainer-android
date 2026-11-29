@@ -28,7 +28,7 @@ class AoristPracticeRepositoryTest {
     private var at=Instant.parse("2026-11-19T12:00:00Z")
     private val clock=object:Clock(){override fun getZone()=ZoneOffset.UTC;override fun withZone(zone:ZoneId)=this;override fun instant()=at}
     @Before fun setup(){context=ApplicationProvider.getApplicationContext();open()}
-    private fun open(){db=Room.databaseBuilder(context,TrainerDatabase::class.java,name).addMigrations(MIGRATION_10_11).build();content=AoristRepository(db,clock);practice=AoristPracticeRepository(db,clock,Random(42))}
+    private fun open(){db=Room.databaseBuilder(context,TrainerDatabase::class.java,name).addMigrations(MIGRATION_10_11, MIGRATION_11_12).build();content=AoristRepository(db,clock);practice=AoristPracticeRepository(db,clock,Random(42))}
     @After fun close(){db.close();context.deleteDatabase(name)}
     private fun request()=UUID.randomUUID().toString()
     private fun root()=AoristContent.strict(javaClass.classLoader!!.getResourceAsStream("bulgarian_aorist_40.json")!!.bufferedReader().use{it.readText()}).jsonObject

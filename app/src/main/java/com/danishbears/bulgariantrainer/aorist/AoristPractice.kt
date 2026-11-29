@@ -4,13 +4,15 @@ import com.danishbears.bulgariantrainer.review.*
 import kotlin.random.Random
 import kotlinx.serialization.json.*
 
-enum class AoristExercise { TYPED, CHOICE }
+enum class AoristExercise { TYPED, CHOICE, CONTEXT_TYPED }
 enum class AoristOutcome { CORRECT, INCORRECT, REVEALED }
 enum class AoristSessionStatus { IN_PROGRESS, COMPLETED, ABANDONED }
 data class AoristSettings(val size:Int=20,val persons:List<String> = listOf("1sg"),
     val exercise:AoristExercise=AoristExercise.TYPED,val aspect:String?=null,val studyGroup:String?=null,
     val scope:StudyScope=StudyScope.MIXED,val datasetId:String?=null) {
     fun canonical():AoristSettings {
+        if(exercise==AoristExercise.CONTEXT_TYPED&&(size !in 1..10||persons.toSet()!=AoristContent.persons.toSet()||aspect!=null||studyGroup!=null||datasetId!=null||scope!=StudyScope.MIXED))
+            throw AoristException("Контекст: размер 1–10; лица и глаголы задаются упражнениями, без фильтров и очередей повторения.")
         if(size !in 1..100||persons.isEmpty()||persons.size>6||persons.distinct().size!=persons.size||persons.any{it !in AoristContent.persons}
             ||aspect!=null&&aspect !in setOf("imperfective","perfective")||studyGroup!=null&&(studyGroup.isBlank()||studyGroup.length>100))
             throw AoristException("Проверьте размер, лица, вид и учебную группу занятия.")
@@ -37,8 +39,8 @@ data class AoristSettings(val size:Int=20,val persons:List<String> = listOf("1sg
 }
 data class AoristAvailability(val eligible:Int,val offered:Int,val shorterRequired:Boolean,val fewerOptions:Int,val unavailableChoices:Int)
 data class AoristOption(val id:String,val text:String)
-data class AoristPrompt(val lemma:String,val russian:String,val person:String)
-data class AoristFeedback(val outcome:AoristOutcome,val submitted:String?,val optionId:String?,val accepted:List<String>,val content:JsonObject)
+data class AoristPrompt(val lemma:String,val russian:String,val person:String,val templateBg:String?=null)
+data class AoristFeedback(val outcome:AoristOutcome,val submitted:String?,val optionId:String?,val accepted:List<String>,val content:JsonObject,val context:JsonObject?=null)
 data class AoristQuestion(val id:Long,val verbId:Long,val formId:Long,val position:Int,val exercise:AoristExercise,
     val prompt:AoristPrompt,val options:List<AoristOption>,val draft:String,val selectedDraft:String?,val draftVersion:Long,val feedback:AoristFeedback?)
 data class AoristReview(val position:Int,val exercise:AoristExercise,val prompt:AoristPrompt,val feedback:AoristFeedback?)
@@ -51,7 +53,7 @@ data class AoristPracticeState(val id:Long,val settings:AoristSettings,val statu
 data class AoristProgress(val verbId:Long,val person:String,val exercise:AoristExercise,val attempts:Int,val correct:Int,
     val incorrect:Int,val revealed:Int,val category:LearningCategory,val schedule:ReviewSchedule)
 
-internal data class AoristStoredTarget(val formId:Long,val verbId:Long,val person:String,val content:JsonObject) {
+internal data class AoristStoredTarget(val formId:Long,val verbId:Long,val person:String,val content:JsonObject,val context:JsonObject?=null) {
     val answers get()=AoristContent.answers(content,person)
 }
 internal data class AoristCandidate(val target:AoristStoredTarget,val priority:Int,val optionCount:Int)

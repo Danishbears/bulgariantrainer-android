@@ -31,7 +31,7 @@ class AoristPracticeBackupTest {
     private val name="aorist-practice-backup-${UUID.randomUUID()}.db"
     private val clock=Clock.fixed(Instant.parse("2026-11-19T12:00:00Z"),ZoneOffset.UTC)
     @Before fun setup(){context=ApplicationProvider.getApplicationContext();open()}
-    private fun open(){db=Room.databaseBuilder(context,TrainerDatabase::class.java,name).setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).addMigrations(MIGRATION_10_11).build()
+    private fun open(){db=Room.databaseBuilder(context,TrainerDatabase::class.java,name).setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).addMigrations(MIGRATION_10_11, MIGRATION_11_12).build()
         practice=AoristPracticeRepository(db,clock);content=AoristRepository(db,clock);backup=BackupRepository(context,db,clock)}
     @After fun close(){db.close();context.deleteDatabase(name)}
     private fun request()=UUID.randomUUID().toString()
@@ -69,7 +69,7 @@ class AoristPracticeBackupTest {
                 sql.execSQL("DELETE FROM sqlite_sequence WHERE name=?",arrayOf(table));sql.execSQL("INSERT INTO sqlite_sequence(name,seq) VALUES(?,?)",arrayOf<Any>(table,value+200))}
             sql.version=10
         }
-        open();assertEquals(11,db.openHelper.writableDatabase.version);val after=root()
+        open();assertEquals(12,db.openHelper.writableDatabase.version);val after=root()
         assertEquals(before.getValue("tables").jsonObject.filterKeys{it in BackupFormat.contentTables},after.getValue("tables").jsonObject.filterKeys{it in BackupFormat.contentTables})
         for(table in BackupFormat.contentSequences)assertEquals(before.getValue("sequences").jsonObject.getValue(table).jsonPrimitive.long+200,after.getValue("sequences").jsonObject.getValue(table).jsonPrimitive.long)
         assertTrue(db.aoristPracticeDao().allIds().isEmpty());assertNull(db.aoristPracticeDao().preferences())
@@ -87,8 +87,8 @@ class AoristPracticeBackupTest {
         val bytes=backup.snapshot();val prepared=backup.prepare(bytes)
         assertEquals(240,prepared.summary.aoristForms);assertEquals(240,prepared.summary.aoristAnswers)
         assertEquals(progress.size,prepared.summary.aoristProgress);assertEquals(schedules.size,prepared.summary.aoristSchedules)
-        assertEquals(5,prepared.summary.sourceFormatVersion);assertEquals(3,prepared.summary.aoristSessions);assertEquals(3,prepared.summary.aoristAttempts)
-        assertEquals(40,prepared.document.getValue("tables").jsonObject.size);assertEquals(26,prepared.document.getValue("sequences").jsonObject.size)
+        assertEquals(6,prepared.summary.sourceFormatVersion);assertEquals(3,prepared.summary.aoristSessions);assertEquals(3,prepared.summary.aoristAttempts)
+        assertEquals(42,prepared.document.getValue("tables").jsonObject.size);assertEquals(26,prepared.document.getValue("sequences").jsonObject.size)
         practice.submitTyped(typed.id,typed.question!!.id,"Другой ответ");TrainerPreferencesRepository(db).flashcardSize(99)
         backup.restore(prepared);db.close();open()
         assertArrayEquals(bytes,backup.snapshot());assertEquals(statistics,AoristStatisticsRepository(db,clock).overview());assertEquals(typed,practice.get(typed.id));assertEquals(choice,practice.get(choice.id));assertEquals(preferences,practice.preferences())
