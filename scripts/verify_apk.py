@@ -56,6 +56,8 @@ def main():
     with zipfile.ZipFile(args.apk) as archive:
         if archive.testzip() is not None or "AndroidManifest.xml" not in archive.namelist():
             raise ValueError("Invalid APK ZIP")
+        if any(Path(name).name in {"bulgarian_aorist_context.json", "bulgarian_aorist_context_pilot.json"} for name in archive.namelist()):
+            raise ValueError("Context acceptance fixtures must not be bundled as app content")
     code, name = version_properties(args.version_file)
     badging = subprocess.check_output([str(tools / "aapt"), "dump", "badging", str(args.apk)], text=True)
     permissions = subprocess.check_output([str(tools / "aapt"), "dump", "permissions", str(args.apk)], text=True)
@@ -75,6 +77,7 @@ def main():
             if not re.fullmatch(r"[0-9a-f]{64}", expected) or expected != digest:
                 raise ValueError("Release signing certificate does not match ANDROID_SIGNING_CERT_SHA256")
         signing = f"{args.signing}: verified certificate SHA-256 {digest}"
+    print("APK_CONTENT: context acceptance fixtures are not bundled")
     print(f"APK_CHECK: {APPLICATION_ID} versionCode={code} versionName={name} minSdk=26")
     print(f"APK_SIGNING: {signing}")
     print(f"APK_SHA256: {hashlib.sha256(args.apk.read_bytes()).hexdigest()}")

@@ -46,7 +46,7 @@ android {
         compose = true
     }
 
-    sourceSets.getByName("test").resources.srcDirs("schemas", "src/main/assets", "../parity/fixtures")
+    sourceSets.getByName("test").resources.srcDirs("schemas", "src/main/assets", "src/test/resources", "../parity/fixtures")
 
     testOptions {
         unitTests.isIncludeAndroidResources = true

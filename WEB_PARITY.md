@@ -634,3 +634,15 @@ failures/errors/skipped; pronunciation passed **9 tests**, and a final
 `git diff --exit-code` confirmed tracked source was unchanged. Exact commands,
 run links and results are recorded in
 [BUILD_REPORT.md](BUILD_REPORT.md).
+
+
+## 2026-11-29 context addendum
+
+Read-only web reference: master f229ca8813ab236a0e3192881145f0cf0d983f3b.
+Actual AoristContextService, AoristContextImportService, AoristPracticeService,
+AoristContextDataset and AoristContextIntegrationTests now define context JSONv1
+and CONTEXT_TYPED. Earlier absence statements apply only to their pinned commits.
+See AORIST_CONTEXT_ANDROID.md for source mapping, fixture hash, cases and deliberate
+Android differences: no bundled pilot, explicit Next, bounded merged imports.
+Контекст accepts пих, rejects пиях for the tea item, hides translation/feedback
+until grading, forbids reveal and leaves other progress/schedules unchanged.

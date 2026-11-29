@@ -44,6 +44,8 @@ import com.danishbears.bulgariantrainer.data.VocabularyRepository
 import com.danishbears.bulgariantrainer.transfer.ContentTransferRepository
 import com.danishbears.bulgariantrainer.transfer.DocumentGateway
 
+private const val AoristPracticeRoute = "aorist-practice?context={context}"
+
 @Composable
 fun TrainerApp(repository: VocabularyRepository, transfer: ContentTransferRepository, flashcards: FlashcardRepository, typing: TypingRepository, sentences: SentenceRepository, sentencePractice: SentencePracticeRepository, statistics: StatisticsRepository) {
     val application = LocalContext.current.applicationContext as com.danishbears.bulgariantrainer.BulgarianTrainerApplication
@@ -73,7 +75,7 @@ fun TrainerApp(repository: VocabularyRepository, transfer: ContentTransferReposi
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (!route.startsWith("word/") && !route.startsWith("sentence/") && !route.startsWith("aspect")) NavigationBar {
+            if (!route.startsWith("word/") && !route.startsWith("sentence/") && !route.startsWith("aspect") && !route.startsWith("aorist")) NavigationBar {
                 listOf("home" to R.string.home, "vocabulary" to R.string.dictionary, "flashcards" to R.string.flashcards, "typing" to R.string.typing, "transfer" to R.string.transfer).forEach { (target, label) ->
                     NavigationBarItem(enabled = !backupState.busy && !backupState.restored, selected = route == target,
                         onClick = { controller.navigate(target) {
@@ -97,7 +99,8 @@ fun TrainerApp(repository: VocabularyRepository, transfer: ContentTransferReposi
                     onSentences = { controller.navigate("sentences") { launchSingleTop = true } },
                     onStatistics = { controller.navigate("statistics") { launchSingleTop = true } },
                     onBackup = { controller.navigate("backup") { launchSingleTop = true } },
-                    onAspects = { controller.navigate("aspects") { launchSingleTop = true } })
+                    onAspects = { controller.navigate("aspects") { launchSingleTop = true } },
+                    onAorist = { controller.navigate("aorist") { launchSingleTop = true } })
             }
             composable("vocabulary") {
                 VocabularyScreen(model, onAdd = { controller.navigate("word/new") },
@@ -144,6 +147,46 @@ fun TrainerApp(repository: VocabularyRepository, transfer: ContentTransferReposi
                 })
                 WordMistakesScreen(model, onBack = { controller.popBackStack() })
             }
+            composable(AoristPracticeRoute, arguments = listOf(navArgument("context") {
+                type = NavType.BoolType
+                defaultValue = false
+            })) { entry ->
+                val openInContext = entry.arguments?.getBoolean("context") == true
+                val practiceModel: AoristPracticeViewModel = viewModel(factory = viewModelFactory {
+                    initializer { AoristPracticeViewModel(application.aoristPractice, createSavedStateHandle(), openInContext) }
+                })
+                AoristPracticeScreen(practiceModel, onCollection = {
+                    if (openInContext) {
+                        controller.popBackStack()
+                    } else if (!controller.popBackStack("aorist", false, saveState = true)) {
+                        controller.navigate("aorist") { popUpTo("home"); launchSingleTop = true }
+                    }
+                }, onHelp = { controller.navigate("aorist-help") { launchSingleTop = true } },
+                    onStatistics = { controller.navigate("aorist-statistics") { launchSingleTop = true } },
+                    onContextImport = { controller.navigate("aorist-context-import") { launchSingleTop = true } })
+            }
+            composable("aorist") {
+                val aoristModel:AoristViewModel=viewModel(factory=viewModelFactory {initializer {AoristViewModel(application.aorist,com.danishbears.bulgariantrainer.aorist.AoristDocuments(application),createSavedStateHandle())}})
+                AoristScreen(aoristModel,onBack={controller.popBackStack()},onPractice={controller.navigate("aorist-practice"){launchSingleTop=true;restoreState=true}},
+                    onHelp={controller.navigate("aorist-help"){launchSingleTop=true}},
+                    onStatistics={controller.navigate("aorist-statistics"){launchSingleTop=true}},
+                    onContextImport={controller.navigate("aorist-context-import"){launchSingleTop=true}})
+            }
+            composable("aorist-context-import") {
+                val model:AoristContextImportViewModel=viewModel(factory=viewModelFactory {initializer {AoristContextImportViewModel(application.aoristContext,com.danishbears.bulgariantrainer.aorist.AoristDocuments(application),createSavedStateHandle())}})
+                AoristContextImportScreen(model, onBack = { controller.popBackStack() }, onPractice = {
+                    if (controller.currentDestination?.route == "aorist-context-import") {
+                        val returnToPractice = controller.previousBackStackEntry?.destination?.route == AoristPracticeRoute
+                        controller.popBackStack()
+                        if (!returnToPractice) controller.navigate("aorist-practice?context=true") { launchSingleTop = true }
+                    }
+                })
+            }
+            composable("aorist-statistics") {
+                val model:AoristStatisticsViewModel=viewModel(factory=viewModelFactory {initializer {AoristStatisticsViewModel(application.aoristStatistics,createSavedStateHandle())}})
+                AoristStatisticsScreen(model,onBack={controller.popBackStack()})
+            }
+            composable("aorist-help") { AoristHelpScreen(onBack={controller.popBackStack()}) }
             composable("aspects") {
                 val aspectModel: AspectViewModel = viewModel(factory = viewModelFactory {
                     initializer { AspectViewModel(application.aspects, com.danishbears.bulgariantrainer.aspect.AspectDocuments(application), createSavedStateHandle()) }
@@ -169,7 +212,9 @@ fun TrainerApp(repository: VocabularyRepository, transfer: ContentTransferReposi
                 val model: TransferViewModel = viewModel(factory = viewModelFactory {
                     initializer { TransferViewModel(transfer, DocumentGateway(context), createSavedStateHandle()) }
                 })
-                TransferScreen(model)
+                TransferScreen(model, onContextImport = {
+                    controller.navigate("aorist-context-import") { launchSingleTop = true }
+                })
             }
             composable("word/{wordId}", arguments = listOf(navArgument("wordId") { type = NavType.StringType })) {
                 val editor: WordEditorViewModel = viewModel(factory = viewModelFactory {
