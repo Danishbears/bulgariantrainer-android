@@ -19,6 +19,8 @@ import com.danishbears.bulgariantrainer.R
 import com.danishbears.bulgariantrainer.aorist.*
 import com.danishbears.bulgariantrainer.pronunciation.*
 import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.io.InputStream
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import org.junit.*
@@ -79,19 +81,60 @@ class AoristContextComposeTest {
         ShadowContentResolver.registerProviderInternal("aorist-context-ui",Robolectric.buildContentProvider(FixtureDocuments::class.java).create().get())
         val uri=Uri.parse("content://aorist-context-ui/bulgarian_aorist_context.json");shadowOf(app.contentResolver).registerInputStream(uri,ByteArrayInputStream(bytes()))
         compose.setContent{MaterialTheme{CompositionLocalProvider(LocalPronunciation provides speech){TrainerApp(app.vocabulary,app.transfer,app.flashcards,app.typing,app.sentences,app.sentencePractice,app.statistics)}}}
-        awaitText(text(R.string.total_words));click(R.string.aorist_title);awaitText(text(R.string.aorist_search));click(R.string.aoc_import);click(R.string.aoc_choose)
-        compose.runOnIdle{val request=shadowOf(compose.activity).nextStartedActivityForResult;assertEquals(Intent.ACTION_OPEN_DOCUMENT,request.intent.action)
-            shadowOf(compose.activity).receiveResult(request.intent,Activity.RESULT_OK,Intent().setData(uri))}
-        awaitText(app.getString(R.string.aoc_preview,40,0,0,0));assertEquals(0,runBlocking{app.aoristPractice.availability(settings).eligible})
-        click(R.string.aoc_confirm);compose.onNodeWithText(text(R.string.aoc_save)).performClick();awaitText(app.getString(R.string.aoc_summary,40,0,40))
-        back();awaitText(text(R.string.aorist_search));click(R.string.aop_title);click(R.string.aoc_title)
+        val invalid = Uri.parse("content://aorist-context-ui/invalid.json")
+        val unreadable = Uri.parse("content://aorist-context-ui/unreadable.json")
+        shadowOf(app.contentResolver).registerInputStream(invalid, ByteArrayInputStream("{invalid".toByteArray()))
+        shadowOf(app.contentResolver).registerInputStream(unreadable, object : InputStream() {
+            override fun read(): Int = throw IOException("Fixture read failure")
+        })
+        fun chooseDocument(result: Uri?) {
+            click(R.string.aoc_choose)
+            compose.runOnIdle {
+                val activity = shadowOf(compose.activity)
+                val request = activity.nextStartedActivityForResult
+                assertEquals(Intent.ACTION_OPEN_DOCUMENT, request.intent.action)
+                activity.receiveResult(request.intent, if (result == null) Activity.RESULT_CANCELED else Activity.RESULT_OK,
+                    result?.let { Intent().setData(it) } ?: Intent())
+            }
+        }
+
+        awaitText(text(R.string.total_words))
+        compose.onNodeWithText(text(R.string.transfer)).performClick()
+        awaitText(text(R.string.transfer_title))
+        click(R.string.aoc_import)
+        chooseDocument(null)
+        awaitText(text(R.string.aoc_picker_cancelled))
+        chooseDocument(unreadable)
+        awaitText(text(R.string.aoc_read_error))
+        chooseDocument(invalid)
+        awaitText("Некорректный JSON: структура, повтор ключа или символы Unicode.")
+        awaitText(text(R.string.aoc_confirm))
+        compose.onNodeWithText(text(R.string.aoc_confirm)).assertIsNotEnabled()
+        chooseDocument(uri)
+        awaitText(app.getString(R.string.aoc_preview, 40, 0, 0, 0))
+        assertEquals(0, runBlocking { app.aoristPractice.availability(settings).eligible })
+
+        click(R.string.aoc_confirm)
+        compose.onNodeWithText(text(R.string.aoc_save)).performClick()
+        awaitText(app.getString(R.string.aoc_summary, 40, 0, 40))
+        click(R.string.aoc_open_practice)
+        awaitText(text(R.string.aoc_size))
+        click(R.string.aoc_import)
+        awaitText(text(R.string.aoc_choose))
+        back()
         awaitText(text(R.string.aoc_size));compose.onNodeWithText(text(R.string.aoc_size)).performScrollTo().performTextReplacement("1")
         click(R.string.flash_start);awaitText(text(R.string.aoc_instruction))
         val s=runBlocking{app.aoristPractice.restore()!!};val q=s.question!!;val entry=AoristContextContent.entries(AoristContextContent.parse(bytes())).single{AoristContextContent.text(it,"templateBg")==q.prompt.templateBg}
         val translation=AoristContextContent.text(entry,"translationRu")
         assertFalse(compose.onRoot(useUnmergedTree=true).printToString().contains(translation))
         compose.onNodeWithText(text(R.string.ap_answer)).performScrollTo().performTextInput("неверный черновик")
-        back();awaitText(text(R.string.aorist_search));click(R.string.aop_title);awaitText("неверный черновик")
+        back()
+        awaitText(text(R.string.transfer_title))
+        compose.onNodeWithText(text(R.string.home)).performClick()
+        click(R.string.aorist_title)
+        awaitText(text(R.string.aorist_search))
+        click(R.string.aop_title)
+        awaitText("неверный черновик")
         assertEquals(q.id,runBlocking{app.aoristPractice.restore()!!.question!!.id})
         click(R.string.typing_submit);awaitText(app.getString(R.string.aoc_translation,translation));click(R.string.ap_next);awaitText(text(R.string.aop_summary))
         assertEquals(1L,runBlocking{app.aoristStatistics.overview().exercises.getValue(AoristExercise.CONTEXT_TYPED).incorrect})

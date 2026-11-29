@@ -24,8 +24,13 @@ data class AoristPracticeUi(val loading:Boolean=true,val busy:Boolean=false,val 
     val pending:AoristAction?=null,val error:String?=null,val draftError:Boolean=false,val restored:Boolean=false,val hasHistory:Boolean=false)
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class AoristPracticeViewModel(private val repository:AoristPracticeRepository,private val saved:SavedStateHandle):ViewModel() {
+class AoristPracticeViewModel(
+    private val repository: AoristPracticeRepository,
+    private val saved: SavedStateHandle,
+    private val openInContext: Boolean = false,
+) : ViewModel() {
     private val hadConfig=saved.contains("practiceConfig")
+    private val contextDefaults = AoristSettings(size = 10, persons = AoristContent.persons, exercise = AoristExercise.CONTEXT_TYPED)
     private val mutable=MutableStateFlow(AoristPracticeUi())
     val state=mutable.asStateFlow()
     val config=saved.getStateFlow("practiceConfig",AoristSettings().json())
@@ -53,7 +58,7 @@ class AoristPracticeViewModel(private val repository:AoristPracticeRepository,pr
     fun setDataset(value:String){if(enabled())saved["practiceDataset"]=value}
     fun setExercise(value:AoristExercise){if(enabled()) {
         val previous=AoristSettings.read(config.value)
-        if(value==AoristExercise.CONTEXT_TYPED)configure(AoristSettings(size=10,persons=AoristContent.persons,exercise=value))
+        if(value==AoristExercise.CONTEXT_TYPED)configure(contextDefaults)
         else if(previous.exercise==AoristExercise.CONTEXT_TYPED)configure(AoristSettings(exercise=value))
         else saved["practiceConfig"]=previous.copy(exercise=value).json()
     }}
@@ -96,9 +101,13 @@ class AoristPracticeViewModel(private val repository:AoristPracticeRepository,pr
         viewModelScope.launch {
             try {
                 val found=repository.restore(saved.get<Long>("practiceSession"))
-                if(found!=null&&(force||found.active||saved.get<Boolean>("practiceSetup")!=true)){accept(found);mutable.update{it.copy(restored=found.active)}}
+                val showLastResult = (!openInContext || saved.contains("practiceSession")) &&
+                    saved.get<Boolean>("practiceSetup") != true
+                if(found!=null&&(force||found.active||showLastResult)){accept(found);mutable.update{it.copy(restored=found.active)}}
                 else {
-                    if(!hadConfig&&saved.get<Boolean>("practicePreferencesLoaded")!=true)configure(repository.preferences())
+                    if (!hadConfig && saved.get<Boolean>("practicePreferencesLoaded") != true) {
+                        configure(if (openInContext) contextDefaults else repository.preferences())
+                    }
                     saved["practicePreferencesLoaded"]=true
                     mutable.update{it.copy(loading=false,session=null,pending=null,hasHistory=found!=null)}
                 }
@@ -109,6 +118,9 @@ class AoristPracticeViewModel(private val repository:AoristPracticeRepository,pr
     fun newSession() {
         if(!enabled()||mutable.value.session?.active==true)return
         observer?.cancel();observing=null;pendingDraft=null;saved["practiceSession"]=null;saved["practiceSetup"]=true
+        if (openInContext && mutable.value.session?.settings?.exercise != AoristExercise.CONTEXT_TYPED) {
+            configure(contextDefaults)
+        }
         mutable.update{it.copy(session=null,error=null,draftError=false,restored=false)};retryAvailable()
     }
     fun start(shorter:Boolean=false,fewer:Boolean=false) {

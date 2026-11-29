@@ -57,8 +57,8 @@ another word; the app checks the referenced verb metadata, not a substring ban.
 1. **Главная → Аорист**: first import/confirm the existing 40-verb starter dataset
    or your matching aorist verbs JSON. Context requires its exact namespace and
    content revision; matching IDs in an unrelated namespace are insufficient.
-2. Open **Импорт контекстных упражнений** from that section's import controls or
-   from the context practice settings. Choose your local context JSON using the
+2. Open **Файлы → Импорт–экспорт → Импорт аориста в контексте (JSON)**.
+   The same import is available from the aorist collection and context practice. Choose your local context JSON using the
    system document picker. No broad storage permissions or hard-coded file path.
 3. Preview the filename and counts for new, unchanged, conflicting and invalid
    exercises. Each invalid row shows its validation issue, when available. A
@@ -73,7 +73,8 @@ another word; the app checks the referenced verb metadata, not a substring ban.
    Additive imports retain the highest confirmed context revision. Confirmation
    rechecks verb/catalog versions and content epoch/30-minute expiry and writes
    content+receipt transactionally. Lost previews require choosing the file again.
-5. Open **Практика аориста → Аорист в контексте**. Finish/resume an existing
+5. Tap **Открыть «Аорист в контексте»** in the import result or open
+   **Практика аориста → Аорист в контексте**. Finish/resume an existing
    unfinished aorist session first if necessary. Choose 1–10 questions; persons
    and verb references come from the imported exercises. Context has no new/due
    filters or recognition choice. A small pool simply offers its available size.

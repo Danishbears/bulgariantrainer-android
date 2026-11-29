@@ -64,7 +64,7 @@
     <string name="discard">Выйти</string>
     <string name="continue_editing">Продолжить редактирование</string>
     <string name="transfer">Файлы</string>
-    <string name="transfer_title">Импорт и экспорт</string>
+    <string name="transfer_title">Импорт–экспорт</string>
     <string name="transfer_hint">Импорт сначала открывает предпросмотр. В базу попадут только выбранные записи после подтверждения. Нужен UTF-8; до 1 МБ и 2000 записей, включая заголовок.</string>
     <string name="saved_sentences">Сохранено предложений: %1$s</string>
     <string name="choose_file">Выбрать файл для предпросмотра</string>

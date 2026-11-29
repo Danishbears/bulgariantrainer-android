@@ -40,7 +40,7 @@ import com.danishbears.bulgariantrainer.transfer.ImportRow
 import com.danishbears.bulgariantrainer.transfer.RowStatus
 
 @Composable
-fun TransferScreen(model: TransferViewModel) {
+fun TransferScreen(model: TransferViewModel, onContextImport: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val kindName by model.kind.collectAsStateWithLifecycle()
     val includeArchived by model.includeArchived.collectAsStateWithLifecycle()
@@ -80,6 +80,10 @@ fun TransferScreen(model: TransferViewModel) {
             item(key = "tools") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.headlineMedium)
+                    OutlinedButton(onClick = onContextImport, enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.aoc_import))
+                    }
                     Text(stringResource(R.string.transfer_hint))
                     Text(stringResource(R.string.saved_sentences, count?.toString() ?: "…"))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
