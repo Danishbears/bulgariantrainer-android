@@ -105,7 +105,7 @@ class AspectBackupIntegrationTest {
         seed();answer(start());val before=backup.snapshot();val root=BackupFormat.decode(before)
         val invalid=listOf(
             sign(JsonObject(root+mapOf("formatVersion" to JsonPrimitive(7),"futureSetting" to JsonPrimitive("must retain")))),
-            sign(JsonObject(root+("schemaVersion" to JsonPrimitive(12)))),
+            sign(JsonObject(root+("schemaVersion" to JsonPrimitive(13)))),
             sign(JsonObject(root+mapOf("formatVersion" to JsonPrimitive(2),"schemaVersion" to JsonPrimitive(8)))),
             sign(JsonObject(root+("futureSetting" to JsonPrimitive("must retain")))),
             content.export("fixture",true)
